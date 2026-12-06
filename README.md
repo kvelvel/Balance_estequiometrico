@@ -1,4 +1,4 @@
-# Estequiometría Pro
+# Estequiometría
 
 Aplicación educativa para balancear ecuaciones y calcular reactivo limitante, reactivo en exceso, pureza y rendimiento.
 
