@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balance Estequiométrico de Reacciones Químicas</title>
+    <!-- Carga de Tailwind CSS para diseño responsivo y moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tipografía Inter de Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome para iconos científicos y educativos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        chem: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            900: '#134e4a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Barra de Navegación Superior -->
+    <header class="bg-gradient-to-r from-slate-900 via-teal-900 to-slate-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-teal-500/20 border border-teal-400/30 p-2.5 rounded-xl text-teal-300">
+                    <i class="fa-solid fa-flask-vial text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Estequiometría</h1>
+                    <p class="text-xs text-slate-300">Tema 3: Balance Estequiométrico, Pureza, Reactivo Limitante y Rendimiento</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="togglePeriodicModal()" class="bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl border border-white/15 transition flex items-center gap-2">
+                    <i class="fa-solid fa-table-cells"></i>
+                    <span>Tabla Periódica (118)</span>
+                </button>
+                <button onclick="resetAll()" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl border border-rose-400/20 transition flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span class="hidden sm:inline">Reiniciar</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
+
+        <!-- Caja de Notificaciones / Mensajes de Error -->
+        <div id="alertBox" class="hidden rounded-2xl p-4 border shadow-sm fade-in flex items-start gap-3">
+            <i id="alertIcon" class="fa-solid fa-circle-exclamation text-xl mt-0.5"></i>
+            <div class="flex-grow">
+                <h4 id="alertTitle" class="font-semibold text-sm"></h4>
+                <p id="alertMessage" class="text-sm mt-0.5"></p>
+            </div>
+            <button onclick="hideAlert()" class="text-current opacity-60 hover:opacity-100 p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- PASO 1: Ingreso y Balanceo de la Ecuación Química (Desplegable) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div onclick="toggleAccordion('step1Body', 'step1Chevron')" class="cursor-pointer select-none bg-slate-50 hover:bg-slate-100/80 transition border-b border-slate-200/80 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="bg-teal-600 text-white w-7 h-7 rounded-lg flex items-center justify-center font-bold text-sm shadow-sm">1</span>
+                    <h2 class="font-bold text-slate-800 text-base sm:text-lg">Ecuación Química y Balanceo Automático</h2>
+                </div>
+                <div class="flex items-center gap-3 self-end sm:self-auto">
+                    <!-- Selector de Ejemplos Predefinidos (detiene propagación para no cerrar acordeón) -->
+                    <div onclick="event.stopPropagation()" class="flex items-center gap-2">
+                        <label for="exampleSelect" class="text-xs font-medium text-slate-500 whitespace-nowrap">Ejemplos:</label>
+                        <select id="exampleSelect" onchange="loadExample(this.value)" class="text-xs sm:text-sm bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="">-- Seleccionar reacción --</option>
+                            <option value="0">Reducción de Óxido Férrico (Fe2O3 + CO -> Fe + CO2)</option>
+                            <option value="1">Combustión de Metano (CH4 + O2 -> CO2 + H2O)</option>
+                            <option value="2">Neutralización Ácido-Base (H2SO4 + Al(OH)3 -> Al2(SO4)3 + H2O)</option>
+                            <option value="3">Síntesis de Amoníaco (N2 + H2 -> NH3)</option>
+                            <option value="4">Combustión de Propano (C3H8 + O2 -> CO2 + H2O)</option>
+                            <option value="5">Precipitación de Cloruro de Plata (AgNO3 + CaCl2 -> AgCl + Ca(NO3)2)</option>
+                            <option value="6">Reacción Termita (Al + Fe2O3 -> Al2O3 + Fe)</option>
+                        </select>
+                    </div>
+                    <i id="step1Chevron" class="fa-solid fa-chevron-down text-slate-400 chevron-icon"></i>
+                </div>
+            </div>
+
+            <div id="step1Body" class="p-5 sm:p-6 space-y-5">
+                <div class="flex flex-col md:flex-row gap-3">
+                    <div class="flex-grow relative">
+                        <label for="equationInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                            Escribe la ecuación química sin balancear (usa <code class="bg-slate-100 px-1.5 py-0.5 rounded text-teal-700">-></code> o <code class="bg-slate-100 px-1.5 py-0.5 rounded text-teal-700">=</code>)
+                        </label>
+                        <div class="relative flex items-center">
+                            <input type="text" id="equationInput" placeholder="Ej: C3H8 + O2 -> CO2 + H2O" value="C3H8 + O2 -> CO2 + H2O"
+                                class="w-full text-base sm:text-lg font-medium bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:bg-white focus:border-teal-500 focus:outline-none transition"
+                                onkeypress="if(event.key === 'Enter') processEquation()">
+                            <button onclick="insertArrow()" title="Insertar flecha de reacción" class="absolute right-3 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-lg transition">
+                                &rarr;
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1.5">
+                            Soporta paréntesis como <span class="font-mono text-slate-600">Ca(OH)2</span>, corchetes e hidratos como <span class="font-mono text-slate-600">CuSO4·5H2O</span>. Respeta mayúsculas y minúsculas.
+                        </p>
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="processEquation()" class="w-full md:w-auto bg-teal-600 hover:bg-teal-700 active:scale-[0.99] text-white font-semibold px-6 py-3.5 rounded-xl shadow-md shadow-teal-600/20 transition flex items-center justify-center gap-2 whitespace-nowrap">
+                            <i class="fa-solid fa-scale-balanced"></i>
+                            <span>Balancear Ecuación</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Resultado de la Ecuación Balanceada -->
+                <div id="balancedSection" class="hidden pt-2 border-t border-slate-100 fade-in">
+                    <div class="bg-gradient-to-r from-teal-50 to-emerald-50 border border-teal-200/80 rounded-2xl p-4 sm:p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-teal-800 flex items-center gap-1.5">
+                                <i class="fa-solid fa-circle-check text-teal-600"></i> Ecuación Química Balanceada
+                            </span>
+                            <span id="conservationBadge" class="text-xs bg-white/80 text-teal-800 px-2.5 py-1 rounded-full font-medium border border-teal-200">
+                                Ley de conservación de masa verificada
+                            </span>
+                        </div>
+                        <div id="balancedDisplay" class="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 py-2 overflow-x-auto whitespace-nowrap chem-formula">
+                        </div>
+                        <div id="molarMassesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 mt-3 pt-3 border-t border-teal-200/60">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PASO 2: Datos de Reactivos y Parámetros de Rendimiento (Desplegable) -->
+        <section id="stoichInputsSection" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden fade-in">
+            <div onclick="toggleAccordion('step2Body', 'step2Chevron')" class="cursor-pointer select-none bg-slate-50 hover:bg-slate-100/80 transition border-b border-slate-200/80 px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="bg-teal-600 text-white w-7 h-7 rounded-lg flex items-center justify-center font-bold text-sm shadow-sm">2</span>
+                    <h2 class="font-bold text-slate-800 text-base sm:text-lg">Datos de Reactivos, Pureza y Rendimiento</h2>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs text-slate-500 hidden sm:inline">Clic para ocultar / mostrar</span>
+                    <i id="step2Chevron" class="fa-solid fa-chevron-down text-slate-400 chevron-icon"></i>
+                </div>
+            </div>
+
+            <div id="step2Body" class="p-5 sm:p-6 space-y-6">
+                <!-- Grid de Reactivos -->
+                <div>
+                    <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-vials text-teal-600"></i> Cantidades Iniciales y Pureza de Reactivos
+                    </h3>
+                    <div id="reactantsInputContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    </div>
+                </div>
+
+                <!-- Configuración de Rendimiento de la Reacción -->
+                <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/80">
+                    <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-percent text-indigo-600"></i> Parámetros de Rendimiento de la Reacción
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Modo de cálculo de rendimiento</label>
+                            <select id="yieldModeSelect" onchange="toggleYieldInputs()" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                <option value="percent">Conozco el % de rendimiento esperado</option>
+                                <option value="actual">Conozco la cantidad real obtenida de un producto</option>
+                            </select>
+                        </div>
+
+                        <div id="yieldPercentBox">
+                            <label for="yieldPercentInput" class="block text-xs font-semibold text-slate-600 mb-1">Porcentaje de Rendimiento (%)</label>
+                            <div class="relative">
+                                <input type="number" id="yieldPercentInput" value="100" min="0" max="100" step="any"
+                                    class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                <span class="absolute right-3.5 top-2.5 text-slate-400 font-bold text-sm">%</span>
+                            </div>
+                        </div>
+
+                        <div id="yieldActualBox" class="hidden md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label for="yieldProductSelect" class="block text-xs font-semibold text-slate-600 mb-1">Producto medido</label>
+                                <select id="yieldProductSelect" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                </select>
+                            </div>
+                            <div>
+                                <label for="yieldActualAmount" class="block text-xs font-semibold text-slate-600 mb-1">Cantidad real obtenida</label>
+                                <input type="number" id="yieldActualAmount" placeholder="Ej: 45.5" min="0" step="any"
+                                    class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            </div>
+                            <div>
+                                <label for="yieldActualUnit" class="block text-xs font-semibold text-slate-600 mb-1">Unidad</label>
+                                <select id="yieldActualUnit" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                    <option value="g">Gramos (g)</option>
+                                    <option value="mol">Moles (mol)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botón Calcular Estequiometría -->
+                <div class="flex justify-end">
+                    <button onclick="calculateStoichiometry()" class="w-full sm:w-auto bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 active:scale-[0.99] text-white font-bold px-8 py-3.5 rounded-xl shadow-lg shadow-teal-600/25 transition flex items-center justify-center gap-2.5 text-base">
+                        <i class="fa-solid fa-calculator"></i>
+                        <span>Calcular Balance Estequiométrico</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- PASO 3: Resultados Detallados (Todos con paneles desplegables) -->
+        <section id="resultsSection" class="hidden space-y-4 fade-in">
+
+            <!-- Barra de control rápido para expandir/contraer todo -->
+            <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Secciones de Resultados (haz clic en cada barra para desplegar)</span>
+                <div class="flex gap-2">
+                    <button onclick="setAllResultAccordions(true)" class="text-xs font-semibold text-teal-700 hover:text-teal-900 bg-teal-50 hover:bg-teal-100 px-2.5 py-1 rounded-lg border border-teal-200 transition">
+                        Expandir todo
+                    </button>
+                    <button onclick="setAllResultAccordions(false)" class="text-xs font-semibold text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg border border-slate-200 transition">
+                        Contraer detalles
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bloque A: Resultado Directo de Productos Formados (Abierto por defecto) -->
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl shadow-sm overflow-hidden">
+                <div onclick="toggleAccordion('resProductsDirectBody', 'resProductsDirectChevron')" class="cursor-pointer select-none px-5 py-4 flex items-center justify-between hover:bg-emerald-100/50 transition">
+                    <div class="flex items-center gap-2.5">
+                        <span class="bg-emerald-600 text-white w-7 h-7 rounded-lg flex items-center justify-center text-xs shadow-sm"><i class="fa-solid fa-check"></i></span>
+                        <h2 class="text-sm sm:text-base font-bold uppercase tracking-wider text-emerald-900">Resultado: Productos Obtenidos (Masa y Moles)</h2>
+                    </div>
+                    <i id="resProductsDirectChevron" class="fa-solid fa-chevron-down text-emerald-700 chevron-icon"></i>
+                </div>
+                <div id="resProductsDirectBody" class="px-5 pb-5 pt-1">
+                    <div id="productOutcomeSummary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+            </div>
+            
+            <!-- Bloque B: Resumen Ejecutivo de 4 Tarjetas (Contraído por defecto para no saturar) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div onclick="toggleAccordion('resSummaryCardsBody', 'resSummaryCardsChevron')" class="cursor-pointer select-none bg-slate-50 hover:bg-slate-100/80 transition px-5 py-4 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <span class="bg-slate-700 text-white w-7 h-7 rounded-lg flex items-center justify-center text-xs shadow-sm"><i class="fa-solid fa-layer-group"></i></span>
+                        <h3 class="font-bold text-slate-800 text-base">Resumen: Reactivo Limitante, Exceso, Pureza y Rendimiento</h3>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-400 hidden sm:inline">Desplegar resumen</span>
+                        <i id="resSummaryCardsChevron" class="fa-solid fa-chevron-down text-slate-400 chevron-icon chevron-rotated"></i>
+                    </div>
+                </div>
+                <div id="resSummaryCardsBody" class="hidden p-5 border-t border-slate-100">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-slate-50/70 rounded-2xl p-4 border-l-4 border-l-rose-500 border border-slate-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Reactivo Limitante</span>
+                                <span class="bg-rose-100 text-rose-600 p-1.5 rounded-lg"><i class="fa-solid fa-gauge-simple-high"></i></span>
+                            </div>
+                            <div id="cardLimitingFormula" class="text-xl font-extrabold text-slate-900 chem-formula">-</div>
+                            <p id="cardLimitingDetail" class="text-xs text-slate-500 mt-1.5 leading-relaxed">-</p>
+                        </div>
+
+                        <div class="bg-slate-50/70 rounded-2xl p-4 border-l-4 border-l-amber-500 border border-slate-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Reactivo en Exceso</span>
+                                <span class="bg-amber-100 text-amber-600 p-1.5 rounded-lg"><i class="fa-solid fa-layer-group"></i></span>
+                            </div>
+                            <div id="cardExcessFormula" class="text-xl font-extrabold text-slate-900 chem-formula">-</div>
+                            <p id="cardExcessDetail" class="text-xs text-slate-500 mt-1.5 leading-relaxed">-</p>
+                        </div>
+
+                        <div class="bg-slate-50/70 rounded-2xl p-4 border-l-4 border-l-sky-500 border border-slate-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-sky-600">Pureza de Reactivos</span>
+                                <span class="bg-sky-100 text-sky-600 p-1.5 rounded-lg"><i class="fa-solid fa-filter"></i></span>
+                            </div>
+                            <div id="cardPuritySummary" class="text-lg font-extrabold text-slate-900">-</div>
+                            <p id="cardPurityDetail" class="text-xs text-slate-500 mt-1.5 leading-relaxed">-</p>
+                        </div>
+
+                        <div class="bg-slate-50/70 rounded-2xl p-4 border-l-4 border-l-indigo-500 border border-slate-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Porcentaje de Rendimiento</span>
+                                <span class="bg-indigo-100 text-indigo-600 p-1.5 rounded-lg"><i class="fa-solid fa-chart-pie"></i></span>
+                            </div>
+                            <div id="cardYieldValue" class="text-xl font-extrabold text-indigo-700">-</div>
+                            <p id="cardYieldDetail" class="text-xs text-slate-500 mt-1.5 leading-relaxed">-</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bloque C: Tabla Completa de Balance de Reactivos (Contraído por defecto) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div onclick="toggleAccordion('resReactantsTableBody', 'resReactantsTableChevron')" class="cursor-pointer select-none bg-slate-50 hover:bg-slate-100/80 transition px-5 py-4 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="bg-teal-600 text-white w-7 h-7 rounded-lg flex items-center justify-center font-bold text-sm shadow-sm">3</span>
+                        <h3 class="font-bold text-slate-800 text-base">Balance Detallado de Reactivos (Masa y Moles)</h3>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-xs font-medium text-slate-400 hidden md:inline">Pureza, consumo y sobrante</span>
+                        <i id="resReactantsTableChevron" class="fa-solid fa-chevron-down text-slate-400 chevron-icon chevron-rotated"></i>
+                    </div>
+                </div>
+                <div id="resReactantsTableBody" class="hidden border-t border-slate-200/80 overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100/80 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3.5 px-4 font-bold">Reactivo</th>
+                                <th class="py-3.5 px-4 font-bold">Rol</th>
+                                <th class="py-3.5 px-4 font-bold">Muestra Inicial<br><span class="text-[10px] font-normal text-slate-400">(Bruta / Impura)</span></th>
+                                <th class="py-3.5 px-4 font-bold">Pureza</th>
+                                <th class="py-3.5 px-4 font-bold text-sky-800 bg-sky-50/50">Reactivo Puro<br><span class="text-[10px] font-normal text-sky-600">(Disponible)</span></th>
+                                <th class="py-3.5 px-4 font-bold text-teal-800 bg-teal-50/50">Cantidad que Reacciona</th>
+                                <th class="py-3.5 px-4 font-bold text-amber-800 bg-amber-50/50">Sobrante en Exceso<br><span class="text-[10px] font-normal text-amber-600">(Sin reaccionar)</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="reactantsResultsTable" class="divide-y divide-slate-100 text-sm">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Bloque D: Tabla Completa de Productos (Contraído por defecto) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div onclick="toggleAccordion('resProductsTableBody', 'resProductsTableChevron')" class="cursor-pointer select-none bg-slate-50 hover:bg-slate-100/80 transition px-5 py-4 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="bg-indigo-600 text-white w-7 h-7 rounded-lg flex items-center justify-center font-bold text-sm shadow-sm">4</span>
+                        <h3 class="font-bold text-slate-800 text-base">Tabla Comparativa de Productos: Rendimiento Teórico vs. Real</h3>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="yieldBadgeHeader" class="text-xs font-bold bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full hidden sm:inline">Rendimiento: 100%</span>
+                        <i id="resProductsTableChevron" class="fa-solid fa-chevron-down text-slate-400 chevron-icon chevron-rotated"></i>
+                    </div>
+                </div>
+                <div id="resProductsTableBody" class="hidden border-t border-slate-200/80 overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100/80 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3.5 px-4 font-bold">Producto</th>
+                                <th class="py-3.5 px-4 font-bold">Coef. Estequiométrico</th>
+                                <th class="py-3.5 px-4 font-bold">Masa Molar</th>
+                                <th class="py-3.5 px-4 font-bold text-slate-800 bg-slate-50">Rendimiento Teórico (100%)<br><span class="text-[10px] font-normal text-slate-500">Moles (mol) y Masa (g)</span></th>
+                                <th class="py-3.5 px-4 font-bold text-indigo-900 bg-indigo-50/60">Rendimiento Real Obtenido<br><span class="text-[10px] font-normal text-indigo-600">Moles (mol) y Masa (g)</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsResultsTable" class="divide-y divide-slate-100 text-sm">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Bloque E: Desglose Educativo Paso a Paso (Contraído por defecto) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div onclick="toggleAccordion('resStepsBody', 'resStepsChevron')" class="cursor-pointer select-none bg-slate-50 hover:bg-slate-100/80 transition px-5 py-4 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <span class="bg-teal-600 text-white w-7 h-7 rounded-lg flex items-center justify-center text-xs shadow-sm"><i class="fa-solid fa-book-open"></i></span>
+                        <h3 class="font-bold text-slate-800 text-base">Desglose del Procedimiento Estequiométrico Paso a Paso</h3>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-400 hidden sm:inline">Ver explicación</span>
+                        <i id="resStepsChevron" class="fa-solid fa-chevron-down text-slate-400 chevron-icon chevron-rotated"></i>
+                    </div>
+                </div>
+                <div id="resStepsBody" class="hidden p-5 sm:p-6 border-t border-slate-200/80">
+                    <div id="stepByStepContainer" class="space-y-3 text-sm text-slate-700 leading-relaxed">
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="bg-slate-900 text-slate-400 py-6 mt-12 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <p>Herramienta Educativa de Química General &bull; Balance Estequiométrico, Reactivo Limitante, Pureza y Rendimiento.</p>
+            <p class="text-slate-500">Masas atómicas estándar IUPAC (118 elementos).</p>
+        </div>
+    </footer>
+
+    <!-- Modal de Tabla Periódica (118 elementos) -->
+    <div id="periodicModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden fade-in">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-atom text-teal-400 text-xl"></i>
+                    <h3 class="font-bold text-lg">Tabla de Masas Atómicas (118 Elementos)</h3>
+                </div>
+                <button onclick="togglePeriodicModal()" class="text-slate-300 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="p-4 border-b border-slate-200 bg-slate-50">
+                <input type="text" id="elementSearchInput" onkeyup="filterPeriodicTable()" placeholder="Buscar elemento por símbolo, nombre o número atómico (ej: Fe, Hierro, 26)..."
+                    class="w-full bg-white border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+            </div>
+            <div id="periodicGrid" class="p-4 overflow-y-auto grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+            </div>
+        </div>
+    </div>
+
+    <script defer src="js/constants.js"></script>
+    <script defer src="js/examples.js"></script>
+    <script defer src="js/app.js"></script>
+</body>
+</html>
